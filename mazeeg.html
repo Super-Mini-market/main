@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مزيج للعقارات</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--navy:#0a2540;--pri:#0a3d91;--ok:#15803d;--bd:#e2e8f0;--txt:#1e293b}
+*{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
+body{margin:0;background:var(--bg);color:var(--txt);line-height:1.5}
+header{background:var(--navy);color:#fff;padding:14px 18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+header h1{margin:0;font-size:1.1rem}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{border:1px solid #ffffff55;background:none;color:#fff;padding:7px 13px;border-radius:8px;cursor:pointer;font-weight:bold}
+.tab.active{background:#fff;color:var(--navy)}
+.wrap{max-width:1150px;margin:18px auto;padding:0 14px 36px}
+.panel{display:none}.panel.active{display:block}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px}
+.stat .n{font-size:1.4rem;font-weight:bold;color:var(--pri)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:1rem;color:var(--navy);border-bottom:1px solid var(--bd);padding-bottom:7px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+label{display:block;font-size:.83rem;font-weight:bold;margin-bottom:3px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:.88rem}
+textarea{min-height:70px;resize:vertical}
+.btn{background:var(--pri);color:#fff;border:0;padding:9px 15px;border-radius:8px;cursor:pointer;font-weight:bold;margin-top:8px}
+.btn.sec{background:#475569}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar input,.bar select{max-width:230px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.item{border:1px solid var(--bd);border-radius:10px;padding:12px;background:#fafcff}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.76rem;font-weight:bold;background:#e0ecff;color:var(--pri)}
+.badge.sold{background:#dcfce7;color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{border:1px solid var(--bd);padding:7px 9px;text-align:right}
+th{background:#f1f5f9;color:var(--navy)}
+.msg{margin-top:8px;font-size:.88rem;font-weight:bold}
+.steps{margin-top:8px;padding-top:7px;border-top:1px dashed var(--bd);font-size:.83rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>مزيج للعقارات — نظام الإدارة</h1>
+  <div class="tabs">
+    <button class="tab active" data-r="manager" onclick="setRole('manager')">المدير</button>
+    <button class="tab" data-r="owner" onclick="setRole('owner')">المالك</button>
+    <button class="tab" data-r="marketer" onclick="setRole('marketer')">المسوق</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="bar">
+    <button class="btn sec" onclick="sync()">تحديث من الشيت</button>
+    <span id="syncMsg" class="msg">جاهز...</span>
+  </div>
+
+  <section id="p-manager" class="panel active">
+    <div class="stats">
+      <div class="stat"><div>إجمالي العروض</div><div id="sAll" class="n">0</div></div>
+      <div class="stat"><div>عروض الملاك الجديدة</div><div id="sOwn" class="n">0</div></div>
+      <div class="stat"><div>تمت البيعة</div><div id="sSold" class="n">0</div></div>
+      <div class="stat"><div>سجل التقارير</div><div id="sRep" class="n">0</div></div>
+    </div>
+    <div class="card">
+      <h2>كل العروض والعقارات وتفاصيل إضافات الملاك</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>الورقة</th><th>المصدر</th><th>العقار</th><th>المنطقة</th><th>السعر</th><th>المالك</th><th>المواصفات</th><th>الحالة</th><th>تحديث الخطوة</th></tr></thead>
+          <tbody id="mOffers"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>تقارير النظام بكل ما يحدث</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>الوقت</th><th>الدور</th><th>الحدث</th><th>التفاصيل</th></tr></thead>
+          <tbody id="mReports"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="p-owner" class="panel">
+    <div class="card">
+      <h2>إضافة عقار جديد وتعبئة المواصفات</h2>
+      <form id="oForm" onsubmit="addProperty(event)">
+        <div class="grid">
+          <div><label>الورقة</label><select id="oSheet"><option>عروض الخرطوم</option><option>عروض بحري</option><option>عروض امدرمان</option><option>عروض نهر النيل</option><option>عروض القضارف</option><option>عروض كسلا</option></select></div>
+          <div><label>اسم المالك</label><input id="oName" required></div>
+          <div><label>هاتف المالك</label><input id="oPhone" required></div>
+          <div><label>نوع / عنوان العقار</label><input id="oTitle" required></div>
+          <div><label>المنطقة</label><input id="oArea" required></div>
+          <div><label>السعر</label><input id="oPrice" required></div>
+          <div><label>المساحة</label><input id="oSize"></div>
+          <div><label>الغرض</label><select id="oPurpose"><option>بيع</option><option>إيجار</option></select></div>
+        </div>
+        <div style="margin-top:8px"><label>المواصفات المطلوبة والتفاصيل</label><textarea id="oSpecs" required></textarea></div>
+        <button class="btn" type="submit">إرسال العقار</button>
+        <div id="oMsg" class="msg"></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>تتبع خطوات البيع لعقاري</h2>
+      <div class="bar">
+        <input id="tName" placeholder="اسم المالك" oninput="drawOwner()">
+        <input id="tPhone" placeholder="رقم الهاتف" oninput="drawOwner()">
+      </div>
+      <div id="oTrack" class="cards"></div>
+    </div>
+  </section>
+
+  <section id="p-marketer" class="panel">
+    <div class="card">
+      <h2>العقارات والعروض الجديدة والمتاحة</h2>
+      <div class="bar">
+        <input id="mkQ" placeholder="بحث بالمنطقة أو المواصفات..." oninput="drawMarketer()">
+        <select id="mkSh" onchange="drawMarketer()">
+          <option value="ALL">كل الأوراق</option>
+          <option>عروض الخرطوم</option><option>عروض بحري</option><option>عروض امدرمان</option>
+          <option>عروض نهر النيل</option><option>عروض القضارف</option><option>عروض كسلا</option>
+        </select>
+      </div>
+      <div id="mkGrid" class="cards"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const SHEET_URL="https://script.google.com/macros/s/AKfycbxnVA4Vu7zML3GH0h7g3SHLBDsf0ypIkS7L3XP3hObgF7Zv-aJqVqfVfdpkciIJFByn/exec";
+const REP_SHEET="تقارير_النظام";
+const STAGES=["تم استلام العقار","قيد المراجعة والاعتماد","معروض للتسويق","جاري التفاوض والحجز","تمت البيعة"];
+let db={offers:[],reports:[]};
+
+const esc=s=>String(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const pick=(r,ks,fb="")=>{for(const k of ks)if(r[k]!=null&&String(r[k]).trim()!=="")return String(r[k]).trim();return fb};
+
+function setRole(r){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.r===r));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="p-"+r));
+}
+
+function setStatus(t,err=false){
+  const e=document.getElementById("syncMsg");
+  e.textContent=t;e.style.color=err?"#b91c1c":"#15803d";
+}
+
+async function postRow(sheet,data){
+  const res=await fetch(SHEET_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({sheet,data})});
+  const txt=(await res.text()).trim();
+  if(txt!=="ok")throw new Error(txt);
+}
+
+function parseOffers(raw){
+  const list=[];
+  Object.keys(raw||{}).forEach(sh=>{
+    if(sh===REP_SHEET||sh==="مناطق الخرطوم")return;
+    (raw[sh]||[]).forEach((r,i)=>{
+      const title=pick(r,["العنوان","النوع","العقار","اسم العقار","A"]);
+      const area=pick(r,["المنطقة","الحي","الموقع","B"]);
+      const price=pick(r,["السعر","المطلوب","C"]);
+      const specs=pick(r,["المواصفات","التفاصيل","الوصف"]);
+      if(!title&&!area&&!price&&!specs)return;
+      list.push({
+        id:`${sh}__${i}`,sheet:sh,
+        title:title||"عرض عقاري",area:area||"غير محدد",price:price||"غير محدد",
+        owner:pick(r,["المالك","اسم المالك"],"غير مسجل"),
+        phone:pick(r,["الهاتف","رقم الهاتف"],"—"),
+        specs:specs||"لا توجد مواصفات إضافية",
+        stage:pick(r,["مرحلة البيع","الحالة"],"معروض للتسويق"),
+        source:pick(r,["المصدر"],"شيت العروض")
+      });
+    });
+  });
+  return list.reverse();
+}
+
+function parseReports(raw){
+  const sLogs=(raw[REP_SHEET]||[]).map(x=>({time:pick(x,["الوقت"],"—"),role:pick(x,["الدور"],"النظام"),ev:pick(x,["الحدث"],"تحديث"),det:pick(x,["التفاصيل"],"")})) ;
+  const lLogs=JSON.parse(localStorage.getItem("mz_rep")||"[]");
+  return [...lLogs,...sLogs].reverse();
+}
+
+async function addReport(role,ev,det){
+  const entry={time:new Date().toLocaleString("ar-EG"),role,ev,det};
+  const lLogs=JSON.parse(localStorage.getItem("mz_rep")||"[]");
+  lLogs.push(entry);localStorage.setItem("mz_rep",JSON.stringify(lLogs));
+  try{await postRow(REP_SHEET,{"الوقت":entry.time,"الدور":role,"الحدث":ev,"التفاصيل":det});}catch(_){}
+}
+
+function allOffers(){
+  const ov=JSON.parse(localStorage.getItem("mz_stg")||"{}");
+  const loc=JSON.parse(localStorage.getItem("mz_own")||"[]");
+  const seen=new Set();
+  return [...loc,...db.offers].map(o=>({...o,stage:ov[o.id]||o.stage||"معروض للتسويق"})).filter(o=>{
+    const k=`${o.title}|${o.area}|${o.price}|${o.owner}`;
+    if(seen.has(k))return false;seen.add(k);return true;
+  });
+}
+
+async function sync(){
+  setStatus("جاري التحديث...");
+  try{
+    const raw=await(await fetch(SHEET_URL)).json();
+    db.offers=parseOffers(raw);
+    db.reports=parseReports(raw);
+    drawAll();
+    setStatus("تم التحديث "+new Date().toLocaleTimeString("ar-EG"));
+  }catch(e){setStatus("خطأ في المزامنة",true);}
+}
+
+function drawAll(){drawManager();drawOwner();drawMarketer();}
+
+function drawManager(){
+  const list=allOffers();
+  document.getElementById("sAll").textContent=list.length;
+  document.getElementById("sOwn").textContent=list.filter(x=>x.source.includes("مالك")).length;
+  document.getElementById("sSold").textContent=list.filter(x=>x.stage.includes("تمت البيعة")).length;
+  document.getElementById("sRep").textContent=db.reports.length;
+
+  document.getElementById("mOffers").innerHTML=list.length?list.map(o=>`
+    <tr>
+      <td>${esc(o.sheet)}</td><td><span class="badge">${esc(o.source)}</span></td>
+      <td><b>${esc(o.title)}</b></td><td>${esc(o.area)}</td><td>${esc(o.price)}</td>
+      <td>${esc(o.owner)}<br><small>${esc(o.phone)}</small></td><td>${esc(o.specs)}</td>
+      <td><span class="badge ${o.stage.includes("تمت البيعة")?"sold":""}">${esc(o.stage)}</span></td>
+      <td><select onchange="chgStage('${o.id}',this.value)">${STAGES.map(s=>`<option ${o.stage===s?"selected":""}>${s}</option>`).join("")}</select></td>
+    </tr>`).join(""):`<tr><td colspan="9" style="text-align:center">لا توجد عروض</td></tr>`;
+
+  document.getElementById("mReports").innerHTML=db.reports.length?db.reports.map(r=>`
+    <tr><td>${esc(r.time)}</td><td>${esc(r.role)}</td><td>${esc(r.ev)}</td><td>${esc(r.det)}</td></tr>`).join("")
+    :`<tr><td colspan="4" style="text-align:center">لا توجد تقارير بعد</td></tr>`;
+}
+
+async function chgStage(id,st){
+  const ov=JSON.parse(localStorage.getItem("mz_stg")||"{}");
+  ov[id]=st;localStorage.setItem("mz_stg",JSON.stringify(ov));
+  const item=allOffers().find(x=>x.id===id);
+  await addReport("المدير","تحديث خطوة البيع",`${item?item.title:"عقار"} -> ${st}`);
+  drawAll();
+}
+
+async function addProperty(ev){
+  ev.preventDefault();
+  const msg=document.getElementById("oMsg");
+  msg.style.color="#0a3d91";msg.textContent="جاري الإرسال...";
+  const sheet=oSheet.value,owner=oName.value.trim(),phone=oPhone.value.trim();
+  const title=oTitle.value.trim(),area=oArea.value.trim(),price=oPrice.value.trim();
+  const specs=`الغرض: ${oPurpose.value}${oSize.value.trim()?" | المساحة: "+oSize.value.trim():""} | المواصفات: ${oSpecs.value.trim()}`;
+  const row={"العنوان":title,"المنطقة":area,"السعر":price,"المالك":owner,"الهاتف":phone,"المواصفات":specs,"مرحلة البيع":"تم استلام العقار","المصدر":"إضافة مالك"};
+  try{
+    await postRow(sheet,row);
+    await addReport("المالك","إضافة عقار جديد",`أضاف ${owner} (${title}) في ${area} بسعر ${price}`);
+    const loc=JSON.parse(localStorage.getItem("mz_own")||"[]");
+    loc.unshift({id:"loc_"+Date.now(),sheet,title,area,price,owner,phone,specs,stage:"تم استلام العقار",source:"إضافة مالك"});
+    localStorage.setItem("mz_own",JSON.stringify(loc));
+    tName.value=owner;tPhone.value=phone;oForm.reset();
+    msg.style.color="#15803d";msg.textContent="تم إرسال العقار بنجاح، يمكنك متابعة خطوات البيع بالأسفل.";
+    await sync();
+  }catch(e){msg.style.color="#b91c1c";msg.textContent="فشل الإرسال: "+e.message;}
+}
+
+function drawOwner(){
+  const nf=tName.value.trim().toLowerCase(),pf=tPhone.value.trim();
+  const box=document.getElementById("oTrack");
+  if(!nf&&!pf){box.innerHTML=`<p style="color:#64748b">اكتب اسم المالك أو رقم الهاتف لتتبع خطوات البيع لعقاراتك.</p>`;return;}
+  const rows=allOffers().filter(o=>(!nf||o.owner.toLowerCase().includes(nf))&&(!pf||o.phone.includes(pf)));
+  if(!rows.length){box.innerHTML=`<p style="color:#64748b">لا توجد عقارات مطابقة.</p>`;return;}
+  box.innerHTML=rows.map(o=>{
+    const idx=STAGES.indexOf(o.stage);
+    return `<div class="item">
+      <span class="badge ${o.stage.includes("تمت البيعة")?"sold":""}">${esc(o.stage)}</span>
+      <h3 style="margin:7px 0 4px">${esc(o.title)} — ${esc(o.area)}</h3>
+      <div><b>السعر:</b> ${esc(o.price)}</div><div><b>المواصفات:</b> ${esc(o.specs)}</div>
+      <div class="steps"><b>خطوات البيع:</b>${STAGES.map((s,i)=>`<div>${idx>=i?"✅":"⬜"} ${s}</div>`).join("")}</div>
+    </div>`;
+  }).join("");
+}
+
+function drawMarketer(){
+  const q=mkQ.value.trim().toLowerCase(),sh=mkSh.value;
+  const rows=allOffers().filter(o=>(sh==="ALL"||o.sheet===sh)&&(!q||`${o.title} ${o.area} ${o.price} ${o.specs} ${o.sheet}`.toLowerCase().includes(q)));
+  document.getElementById("mkGrid").innerHTML=rows.length?rows.map(o=>`
+    <div class="item">
+      <span class="badge">${esc(o.source)}</span> <span class="badge" style="background:#f1f5f9;color:#334155">${esc(o.sheet)}</span>
+      <h3 style="margin:7px 0 4px">${esc(o.title)}</h3>
+      <div><b>المنطقة:</b> ${esc(o.area)}</div><div><b>السعر:</b> ${esc(o.price)}</div>
+      <div><b>الحالة:</b> ${esc(o.stage)}</div><div style="margin-top:5px"><b>المواصفات:</b> ${esc(o.specs)}</div>
+    </div>`).join(""):`<p style="color:#64748b">لا توجد عروض مطابقة.</p>`;
+}
+
+sync();
+</script>
+</body>
+</html>
